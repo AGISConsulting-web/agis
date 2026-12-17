@@ -9,7 +9,7 @@ import traceback
 from pathlib import Path
 
 from . import config as config_mod
-from .brain import BrainError
+from .brain import LOGIN_HELP, BrainError, is_login_error
 from .google_mcp import mcp_config_args
 from .live import LiveBrain
 from .memory import Memory
@@ -73,6 +73,11 @@ class Api:
             self._reload_brain()
             extra = f" · {sent} feedback inviati" if sent else ""
             self._status(f"Cervello aggiornato da Drive alle {time.strftime('%H:%M')}{extra}")
+        elif self._sync.login_expired:
+            self._status("⚠️ Login di Claude Code scaduto: scrivimi qualcosa per la guida")
+            if not getattr(self, "_login_warned", False):
+                self._login_warned = True
+                self._js(f"addMessage('agis', {json.dumps(LOGIN_HELP)}, null)")
         else:
             self._status("Drive non raggiungibile: uso la memoria locale")
 
@@ -160,6 +165,8 @@ class Api:
                 answer = reply.text
             except BrainError as e:
                 answer = f"⚠️ {e}"
+            if is_login_error(answer):
+                answer = LOGIN_HELP
             flush()
             if splitter:
                 answer = splitter.written(answer)

@@ -15,7 +15,7 @@ import threading
 from datetime import date, datetime
 from pathlib import Path
 
-from .brain import Brain, BrainError
+from .brain import Brain, BrainError, is_login_error
 from .config import NotionConfig
 from .memory import Memory
 
@@ -90,6 +90,7 @@ class NotionSync:
         self.cache = cache
         self._lock = threading.Lock()  # una sincronizzazione alla volta
         self.last_pull: datetime | None = None
+        self.login_expired = False  # Claude Code ha risposto "login scaduto"
 
     def pull(self, today: date | None = None) -> bool:
         if not self.cfg.enabled:
@@ -99,9 +100,11 @@ class NotionSync:
             try:
                 reply = self.brain.oneshot(pull_prompt(self.cfg, today), SYSTEM_SYNC)
             except BrainError as e:
+                self.login_expired = is_login_error(str(e))
                 print(f"[AGIS] Sync cervello (Drive) non riuscita: {e}")
                 return False
             text = reply.text.strip()
+            self.login_expired = is_login_error(text)
             if reply.is_error or "# Memoria AGIS" not in text:
                 print(f"[AGIS] Sync cervello: risposta inattesa: {text[:300]}")
                 return False

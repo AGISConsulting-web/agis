@@ -29,6 +29,24 @@ class Reply:
     is_error: bool = False
 
 
+LOGIN_HELP = (
+    "⚠️ **Il login di Claude Code è scaduto**: finché non lo rifai non posso rispondere "
+    "né aggiornarmi da Drive.\n\n"
+    "1. Chiudi AGIS con la **X**.\n"
+    "2. Apri **PowerShell** e scrivi:\n```\nclaude\n```\n"
+    "3. Dentro Claude Code scrivi:\n```\n/login\n```\n"
+    "4. Scegli l'accesso con l'**abbonamento Claude** e conferma nel browser.\n"
+    "5. Quando vedi \"Login successful\" scrivi `/exit` e riapri AGIS dall'icona."
+)
+
+
+def is_login_error(text: str) -> bool:
+    """True se Claude Code risponde che l'accesso è scaduto o mancante."""
+    t = (text or "").lower()
+    return any(k in t for k in ("failed to authenticate", "oauth session expired",
+                                "please run /login", "invalid api key", "not logged in"))
+
+
 class BrainError(RuntimeError):
     pass
 

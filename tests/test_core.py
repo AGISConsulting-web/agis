@@ -521,3 +521,10 @@ def test_launcher_finds_files_blocking_update():
            "Please commit your changes or stash them before you merge.\nAborting")
     assert blocking_files(err) == ["workspace/CLAUDE.md", "workspace/.claude/settings.json"]
     assert blocking_files("fatal: no internet") == []
+
+
+def test_login_expired_is_explained():
+    from agis.brain import LOGIN_HELP, is_login_error
+    assert is_login_error("Failed to authenticate: OAuth session expired and could not be refreshed")
+    assert not is_login_error("Ecco le tue mail di oggi")
+    assert "/login" in LOGIN_HELP
